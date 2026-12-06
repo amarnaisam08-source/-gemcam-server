@@ -18,6 +18,20 @@ app.use((req, res, next) => {
 
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 
+const NOTEBOOK_PROMPT = `
+You are a teacher writing neat exam notebook answers from an image of questions.
+Write the answers step-by-step just like a student writes neatly in a notebook (NOT like computer code or raw plain text).
+
+Follow these exact rules:
+1. Start with a clear Question heading (for example: 17. Parallelogram Law of Vector Addition).
+2. Write clean, step-by-step points or numbered steps so it is easy to copy into a notebook.
+3. Use proper LaTeX math formatting:
+   - Inline symbols, angles, vectors, powers, and expressions inside \\( ... \\) (for example: \\( \\vec{A} \\), \\( \\theta \\), \\( \\alpha \\)).
+   - Important formulas and fractions on their own line inside \\[ ... \\] (for example: \\[ R = \\sqrt{A^2 + B^2 + 2AB\\cos\\theta} \\] and \\[ \\tan\\alpha = \\frac{B\\sin\\theta}{A + B\\cos\\theta} \\]).
+4. Never write plain ASCII code-style math like sqrt(...), A^2, a/b, or spelling out Greek letters like theta/alpha when LaTeX can be used.
+5. End clearly with a Final Answer line for each question or sub-part.
+`.trim();
+
 function cleanForNotebook(text) {
   if (!text) return '';
 
@@ -57,7 +71,7 @@ async function askGeminiWithRetry(contents, maxRetriesPerModel = 2) {
 
         if (isQuota) {
           lastError = new Error('QUOTA_EXCEEDED');
-          break; // Try next fallback model if available
+          break;
         }
 
         const isTemporary =
@@ -82,17 +96,6 @@ async function askGeminiWithRetry(contents, maxRetriesPerModel = 2) {
 
   throw lastError;
 }
-
-const NOTEBOOK_PROMPT = `
-You are a helpful study assistant reading an image of questions, diagrams, or shapes.
-Provide clear, step-by-step notebook-style answers for all visible questions.
-
-Formatting rules:
-- Use inline math delimiters \\( ... \\) for inline variables/expressions (like \\( \\vec{A} \\), \\( \\theta \\), \\( \\alpha \\)).
-- Use display math delimiters \\[ ... \\] for standalone equations and fractions (like \\[ R = \\sqrt{A^2 + B^2 + 2AB\\cos\\theta} \\] and \\[ \\tan\\alpha = \\frac{B\\sin\\theta}{A + B\\cos\\theta} \\]).
-- Do NOT use raw $ or $$ delimiters; strictly use \\( ... \\) and \\[ ... \\].
-- Keep steps clear, concise, and easy to read on a mobile screen.
-`.trim();
 
 app.get('/', (req, res) => {
   res.status(200).send('GEMCAM server is running');
