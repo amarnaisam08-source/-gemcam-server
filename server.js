@@ -18,6 +18,55 @@ app.use((req, res, next) => {
 
 const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 
+function cleanForNotebook(text) {
+  if (!text) return '';
+
+  let out = String(text);
+
+  out = out
+    .replace(/\$\$/g, '')
+    .replace(/\$/g, '')
+    .replace(/###+/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/\*/g, '');
+
+  out = out
+    .replace(/\\mathbf\{([^}]*)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]*)\}/g, '$1')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\vec\{([^}]*)\}/g, '$1')
+    .replace(/\\overline\{([^}]*)\}/g, '$1');
+
+  for (let i = 0; i < 4; i++) {
+    out = out.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1) / ($2)');
+    out = out.replace(/\\sqrt\{([^{}]+)\}/g, '√($1)');
+  }
+
+  out = out
+    .replace(/\\sin/g, 'sin')
+    .replace(/\\cos/g, 'cos')
+    .replace(/\\tan/g, 'tan')
+    .replace(/\\circ/g, '°')
+    .replace(/\\pm/g, '±')
+    .replace(/\\times/g, '×')
+    .replace(/\\div/g, '÷')
+    .replace(/\\theta/g, 'θ')
+    .replace(/\\alpha/g, 'α')
+    .replace(/\\beta/g, 'β')
+    .replace(/\\eta/g, 'η')
+    .replace(/\\mu/g, 'μ')
+    .replace(/\\sum/g, 'Σ')
+    .replace(/\\Delta/g, 'Δ')
+    .replace(/\\leq/g, '≤')
+    .replace(/\\geq/g, '≥')
+    .replace(/\\neq/g, '≠')
+    .replace(/\\rightarrow/g, '→')
+    .replace(/\\quad/g, ' ')
+    .replace(/[{}]/g, '');
+
+  return out.trim();
+}
+
 async function askGeminiWithRetry(contents, maxRetriesPerModel = 2) {
   let lastError;
 
@@ -87,14 +136,19 @@ app.post('/analyze', upload.single('image'), async (req, res) => {
       }
     };
 
-    const prompt = `Look closely at the image (including any diagrams, angles, labels, and sub-questions) and write detailed, complete notebook-style solutions in English, just like a full textbook/class note answer. Do not summarize or skip steps.
-For each question and sub-part ((a), (b), etc.):
-- Write the statement/definition/law if needed.
-- Show every intermediate calculation, algebraic/trigonometric step, and reasoning clearly.
-- Clearly state the final answer(s) at the end.`;
+    const prompt = `Read the question(s) in this image clearly and write complete, step-by-step notebook-style answers in plain English.
+CRITICAL FORMATTING RULES:
+- Never use LaTeX or backslash commands like \\frac, \\sqrt, \\mathbf, \\text, \\sin, \\cos, \\tan, \\circ, $, {, or }.
+- Never use Markdown symbols like **, *, or ###.
+- Write formulas and equations in normal plain text that a student can easily read and write in a notebook, for example:
+  tan alpha = (B sin theta) / (A + B cos theta)
+  R = sqrt(A^2 + B^2 + 2AB cos theta)
+  1 / sqrt(3) or 1/3
+  324 Hz
+- Show every step clearly and end with a clear Final Answer.`;
 
     const geminiResponse = await askGeminiWithRetry([prompt, imagePart]);
-    const analysis = geminiResponse.text;
+    const analysis = cleanForNotebook(geminiResponse.text);
 
     res.json({ result: analysis });
   } catch (error) {
