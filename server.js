@@ -1,4 +1,4 @@
- import express from 'express';
+import express from 'express';
 import multer from 'multer';
 import { GoogleGenAI } from '@google/genai';
 
@@ -87,8 +87,11 @@ app.post('/analyze', upload.single('image'), async (req, res) => {
       }
     };
 
-    const prompt =
-      'Read the question or problem in this image clearly. Solve it step by step and give the final answer concisely so it is easy to read on a phone screen.';
+    const prompt = `Look closely at the image (including any diagrams, angles, labels, and sub-questions) and write detailed, complete notebook-style solutions in English, just like a full textbook/class note answer. Do not summarize or skip steps.
+For each question and sub-part ((a), (b), etc.):
+- Write the statement/definition/law if needed.
+- Show every intermediate calculation, algebraic/trigonometric step, and reasoning clearly.
+- Clearly state the final answer(s) at the end.`;
 
     const geminiResponse = await askGeminiWithRetry([prompt, imagePart]);
     const analysis = geminiResponse.text;
