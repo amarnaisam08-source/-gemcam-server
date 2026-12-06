@@ -1,4 +1,4 @@
-import express from 'express';
+ import express from 'express';
 import multer from 'multer';
 import { GoogleGenAI } from '@google/genai';
 
@@ -6,7 +6,6 @@ const app = express();
 const upload = multer({ storage: multer.memoryStorage() });
 const ai = new GoogleGenAI();
 
-// Allow browser requests from ESP32-CAM IP and other origins
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
   res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -17,7 +16,7 @@ app.use((req, res, next) => {
   next();
 });
 
-const MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+const MODELS = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
 
 async function askGeminiWithRetry(contents, maxRetriesPerModel = 2) {
   let lastError;
@@ -60,7 +59,7 @@ async function askGeminiWithRetry(contents, maxRetriesPerModel = 2) {
         }
 
         if (isTemporary) {
-          break; // Try next model in MODELS list
+          break;
         }
 
         throw error;
